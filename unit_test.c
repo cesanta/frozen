@@ -767,6 +767,20 @@ static void cb2(void *data, const char *name, size_t name_len, const char *path,
   (void) name;
 }
 
+static const char *test_trailing_backslash(void) {
+  /* Exact-size, non-NUL-terminated buffer: a lone trailing backslash must be
+   * reported as incomplete without reading past the end. */
+  const char in[] = {'"', '\\'};
+  char *buf = (char *) malloc(sizeof(in));
+  int rc;
+  ASSERT(buf != NULL);
+  memcpy(buf, in, sizeof(in));
+  rc = json_walk(buf, (int) sizeof(in), NULL, NULL);
+  free(buf);
+  ASSERT(rc == JSON_STRING_INCOMPLETE);
+  return NULL;
+}
+
 static const char *test_parse_string(void) {
   const char *str = " \" foo\\bar\"";
   const int str_len = strlen(str);
@@ -1140,6 +1154,7 @@ static const char *run_all_tests(void) {
   RUN_TEST(test_callback_api_long_path);
   RUN_TEST(test_json_unescape);
   RUN_TEST(test_parse_string);
+  RUN_TEST(test_trailing_backslash);
   RUN_TEST(test_fprintf);
   RUN_TEST(test_json_setf);
   RUN_TEST(test_json_depth);
