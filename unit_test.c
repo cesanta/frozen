@@ -244,8 +244,8 @@ static const char *test_json_printf(void) {
 
   {
     struct json_out out = JSON_OUT_BUF(buf, sizeof(buf));
-    const char *result = "{\"a\": \"\\\"\\\\\\r\\nя\\t\\u0002\"}";
-    json_printf(&out, "{a: %Q}", "\"\\\r\nя\t\x02");
+    const char *result = "{\"a\": \"\\\"\\\\\\r\\nя\\t\\u0002\\u001d\"}";
+    json_printf(&out, "{a: %Q}", "\"\\\r\nя\t\x02\x1d");
     ASSERT(strcmp(buf, result) == 0);
   }
 

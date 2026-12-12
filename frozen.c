@@ -458,8 +458,8 @@ int json_escape(struct json_out *out, const char *p, size_t len) {
       n += out->printer(out, p + i, 1);
     } else if ((cl = json_get_utf8_char_len(ch)) == 1) {
       n += out->printer(out, "\\u00", 4);
-      n += out->printer(out, &hex_digits[(ch >> 4) % 0xf], 1);
-      n += out->printer(out, &hex_digits[ch % 0xf], 1);
+      n += out->printer(out, &hex_digits[(ch >> 4) & 0xf], 1);
+      n += out->printer(out, &hex_digits[ch & 0xf], 1);
     } else {
       n += out->printer(out, p + i, cl);
       i += cl - 1;
