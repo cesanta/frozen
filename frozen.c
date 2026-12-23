@@ -556,7 +556,8 @@ static unsigned char hexdec(const char *s) {
 #define HEXTOI(x) (x >= '0' && x <= '9' ? x - '0' : x - 'W')
   int a = tolower(*(const unsigned char *) s);
   int b = tolower(*(const unsigned char *) (s + 1));
-  return (HEXTOI(a) << 4) | HEXTOI(b);
+  return (unsigned char) (((unsigned int) HEXTOI(a) << 4) |
+                          ((unsigned int) HEXTOI(b) & 0x0fu));
 }
 
 int json_vprintf(struct json_out *out, const char *fmt, va_list xap) WEAK;
@@ -896,8 +897,10 @@ struct json_scanf_info {
 
 int json_unescape(const char *src, int slen, char *dst, int dlen) WEAK;
 int json_unescape(const char *src, int slen, char *dst, int dlen) {
-  char *send = (char *) src + slen, *dend = dst + dlen, *orig_dst = dst, *p;
+  const char *send = src + slen;
   const char *esc1 = "\"\\/bfnrt", *esc2 = "\"\\/\b\f\n\r\t";
+  char *p;
+  int n = 0;
 
   while (src < send) {
     if (*src == '\\') {
@@ -907,25 +910,28 @@ int json_unescape(const char *src, int slen, char *dst, int dlen) {
         /* Here we go: this is a \u.... escape. Process simple one-byte chars */
         if (src[1] == '0' && src[2] == '0') {
           /* This is \u00xx character from the ASCII range */
-          if (dst < dend) *dst = hexdec(src + 3);
+          if (!json_isxdigit(src[3]) || !json_isxdigit(src[4])) {
+            return JSON_STRING_INVALID;
+          }
+          if (dst != NULL && n < dlen) dst[n] = hexdec(src + 3);
           src += 4;
         } else {
           /* Complex \uXXXX escapes drag utf8 lib... Do it at some stage */
           return JSON_STRING_INVALID;
         }
       } else if ((p = (char *) strchr(esc1, *src)) != NULL) {
-        if (dst < dend) *dst = esc2[p - esc1];
+        if (dst != NULL && n < dlen) dst[n] = esc2[p - esc1];
       } else {
         return JSON_STRING_INVALID;
       }
     } else {
-      if (dst < dend) *dst = *src;
+      if (dst != NULL && n < dlen) dst[n] = *src;
     }
-    dst++;
+    n++;
     src++;
   }
 
-  return dst - orig_dst;
+  return n;
 }
 
 static void json_scanf_cb(void *callback_data, const char *name,

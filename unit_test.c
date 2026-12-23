@@ -754,6 +754,10 @@ static const char *test_json_unescape(void) {
   ASSERT(json_unescape("\\u0026", 5, NULL, 0) == JSON_STRING_INCOMPLETE);
   ASSERT(json_unescape("\\u0026", 6, buf, sizeof(buf)) == 1);
   ASSERT(buf[0] == '&');
+  // Non-hex digits in \u00xx escapes must be rejected
+  ASSERT(json_unescape("\\u00zz", 6, NULL, 0) == JSON_STRING_INVALID);
+  ASSERT(json_unescape("\\u00\n\r", 6, buf, sizeof(buf)) == JSON_STRING_INVALID);
+  ASSERT(json_unescape("\\u002g", 6, buf, sizeof(buf)) == JSON_STRING_INVALID);
   return NULL;
 }
 
